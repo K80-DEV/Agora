@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Device assistant mode (upstream issue #36): quick-settings tile + overlay card. -->
+    <string name="assistant_tile_label">Assistente do Agora</string>
+    <string name="assistant_card_title">Assistente</string>
+    <string name="assistant_close">Fechar</string>
+    <string name="assistant_send">Enviar</string>
+    <string name="assistant_text_hint">Pergunte algo…</string>
+    <string name="assistant_start_voice">Iniciar voz</string>
+    <string name="assistant_stop_voice">Parar voz</string>
+    <string name="assistant_mute">Silenciar</string>
+    <string name="assistant_unmute">Ativar som</string>
+    <string name="assistant_status_ready">Pronto</string>
+    <string name="assistant_status_connecting">Conectando…</string>
+    <string name="assistant_voice_unavailable">A voz precisa de um motor de fala nos ajustes; o texto continua funcionando.</string>
+    <string name="assistant_empty_transcript">Nada ainda — pode perguntar.</string>
+    <string name="assistant_role_you">Você</string>
+    <string name="assistant_role_agora">Agora</string>
+</resources>

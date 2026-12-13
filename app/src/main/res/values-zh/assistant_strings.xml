@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Device assistant mode (upstream issue #36): quick-settings tile + overlay card. -->
+    <string name="assistant_tile_label">Agora 助手</string>
+    <string name="assistant_card_title">助手</string>
+    <string name="assistant_close">关闭</string>
+    <string name="assistant_send">发送</string>
+    <string name="assistant_text_hint">问点什么…</string>
+    <string name="assistant_start_voice">开始语音</string>
+    <string name="assistant_stop_voice">停止语音</string>
+    <string name="assistant_mute">静音</string>
+    <string name="assistant_unmute">取消静音</string>
+    <string name="assistant_status_ready">就绪</string>
+    <string name="assistant_status_connecting">连接中…</string>
+    <string name="assistant_voice_unavailable">语音需要在设置中配置语音引擎；文本仍可正常使用。</string>
+    <string name="assistant_empty_transcript">还没有内容——尽管问。</string>
+    <string name="assistant_role_you">你</string>
+    <string name="assistant_role_agora">Agora</string>
+</resources>

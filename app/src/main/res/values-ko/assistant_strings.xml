@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Device assistant mode (upstream issue #36): quick-settings tile + overlay card. -->
+    <string name="assistant_tile_label">Agora 어시스턴트</string>
+    <string name="assistant_card_title">어시스턴트</string>
+    <string name="assistant_close">닫기</string>
+    <string name="assistant_send">보내기</string>
+    <string name="assistant_text_hint">무엇이든 물어보세요…</string>
+    <string name="assistant_start_voice">음성 시작</string>
+    <string name="assistant_stop_voice">음성 정지</string>
+    <string name="assistant_mute">음소거</string>
+    <string name="assistant_unmute">음소거 해제</string>
+    <string name="assistant_status_ready">준비됨</string>
+    <string name="assistant_status_connecting">연결 중…</string>
+    <string name="assistant_voice_unavailable">음성에는 설정에서 음성 엔진이 필요합니다. 텍스트는 계속 사용할 수 있습니다.</string>
+    <string name="assistant_empty_transcript">아직 아무것도 없습니다. 물어보세요.</string>
+    <string name="assistant_role_you">당신</string>
+    <string name="assistant_role_agora">Agora</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Device assistant mode (upstream issue #36): quick-settings tile + overlay card. -->
+    <string name="assistant_tile_label">Trợ lý Agora</string>
+    <string name="assistant_card_title">Trợ lý</string>
+    <string name="assistant_close">Đóng</string>
+    <string name="assistant_send">Gửi</string>
+    <string name="assistant_text_hint">Hỏi điều gì đó…</string>
+    <string name="assistant_start_voice">Bắt đầu giọng nói</string>
+    <string name="assistant_stop_voice">Dừng giọng nói</string>
+    <string name="assistant_mute">Tắt tiếng</string>
+    <string name="assistant_unmute">Bật tiếng</string>
+    <string name="assistant_status_ready">Sẵn sàng</string>
+    <string name="assistant_status_connecting">Đang kết nối…</string>
+    <string name="assistant_voice_unavailable">Giọng nói cần engine giọng nói trong cài đặt; văn bản vẫn dùng được.</string>
+    <string name="assistant_empty_transcript">Chưa có gì — cứ hỏi nhé.</string>
+    <string name="assistant_role_you">Bạn</string>
+    <string name="assistant_role_agora">Agora</string>
+</resources>

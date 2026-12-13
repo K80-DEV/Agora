@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Device assistant mode (upstream issue #36): quick-settings tile + overlay card. -->
+    <string name="assistant_tile_label">Agora-Assistent</string>
+    <string name="assistant_card_title">Assistent</string>
+    <string name="assistant_close">Schließen</string>
+    <string name="assistant_send">Senden</string>
+    <string name="assistant_text_hint">Frag etwas…</string>
+    <string name="assistant_start_voice">Sprachchat starten</string>
+    <string name="assistant_stop_voice">Sprachchat stoppen</string>
+    <string name="assistant_mute">Stummschalten</string>
+    <string name="assistant_unmute">Stummschaltung aufheben</string>
+    <string name="assistant_status_ready">Bereit</string>
+    <string name="assistant_status_connecting">Verbindung…</string>
+    <string name="assistant_voice_unavailable">Für Sprache ist ein Sprachengine in den Einstellungen erforderlich; Text funktioniert weiterhin.</string>
+    <string name="assistant_empty_transcript">Noch nichts — frag einfach.</string>
+    <string name="assistant_role_you">Du</string>
+    <string name="assistant_role_agora">Agora</string>
+</resources>

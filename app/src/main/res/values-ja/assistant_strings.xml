@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Device assistant mode (upstream issue #36): quick-settings tile + overlay card. -->
+    <string name="assistant_tile_label">Agora アシスタント</string>
+    <string name="assistant_card_title">アシスタント</string>
+    <string name="assistant_close">閉じる</string>
+    <string name="assistant_send">送信</string>
+    <string name="assistant_text_hint">質問する…</string>
+    <string name="assistant_start_voice">ボイスを開始</string>
+    <string name="assistant_stop_voice">ボイスを停止</string>
+    <string name="assistant_mute">ミュート</string>
+    <string name="assistant_unmute">ミュート解除</string>
+    <string name="assistant_status_ready">準備完了</string>
+    <string name="assistant_status_connecting">接続中…</string>
+    <string name="assistant_voice_unavailable">音声には設定で音声エンジンが必要です。テキストはそのまま使えます。</string>
+    <string name="assistant_empty_transcript">まだ何もありません。どうぞ聞いてください。</string>
+    <string name="assistant_role_you">あなた</string>
+    <string name="assistant_role_agora">Agora</string>
+</resources>

@@ -51,6 +51,8 @@ import com.newoether.agora.ui.onboarding.WelcomeScreen
 import com.newoether.agora.ui.motion.LocalAgoraMotionPolicy
 import com.newoether.agora.ui.motion.ProvideAgoraMotionPolicy
 import com.newoether.agora.ui.settings.SettingsScreen
+import com.newoether.agora.ui.assistant.AssistantModeGate
+import com.newoether.agora.ui.assistant.updateAssistantMode
 import com.newoether.agora.ui.tasks.TaskEditorSessionViewModel
 import com.newoether.agora.ui.tasks.TaskHistoryPreviewPhase
 import com.newoether.agora.ui.common.AgoraSnackbar
@@ -92,6 +94,7 @@ class MainActivity : ComponentActivity() {
         processTextInbox.restore(restoredProcessText)
         savedStateRegistry.registerSavedStateProvider(ProcessTextInbox.SAVED_STATE_KEY, processTextInbox::save)
         if (restoredProcessText == null) processTextInbox.receive(intent)
+        updateAssistantMode(intent)
         val restoredShare = savedStateRegistry.consumeRestoredStateForKey(ShareInbox.SAVED_STATE_KEY)
         shareInbox.restore(restoredShare)
         savedStateRegistry.registerSavedStateProvider(ShareInbox.SAVED_STATE_KEY, shareInbox::save)
@@ -240,7 +243,7 @@ class MainActivity : ComponentActivity() {
                                 viewModel = viewModel
                             )
                         }
-                        false -> {
+                        false -> AssistantModeGate(viewModel = viewModel, onClose = { finish() }) {
                             val processTextRequests by processTextInbox.requests.collectAsState()
                             val shareRequests by shareInbox.requests.collectAsState()
                             MainNavigation(
@@ -283,6 +286,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        updateAssistantMode(intent)
         processTextInbox.receive(intent)
         receiveShare(intent)
         handleNavigationIntent(intent)
@@ -793,8 +797,3 @@ fun MainNavigation(
         }
     }
 }
-
-internal fun consumeNotificationTarget(
-    target: kotlinx.coroutines.flow.MutableStateFlow<String?>,
-    expectedId: String,
-): Boolean = target.compareAndSet(expectedId, null)

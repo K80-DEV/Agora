@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Device assistant mode (upstream issue #36): quick-settings tile + overlay card. -->
+    <string name="assistant_tile_label">Ассистент Agora</string>
+    <string name="assistant_card_title">Ассистент</string>
+    <string name="assistant_close">Закрыть</string>
+    <string name="assistant_send">Отправить</string>
+    <string name="assistant_text_hint">Спросите что-нибудь…</string>
+    <string name="assistant_start_voice">Начать голосовой чат</string>
+    <string name="assistant_stop_voice">Остановить голос</string>
+    <string name="assistant_mute">Выключить звук</string>
+    <string name="assistant_unmute">Включить звук</string>
+    <string name="assistant_status_ready">Готов</string>
+    <string name="assistant_status_connecting">Подключение…</string>
+    <string name="assistant_voice_unavailable">Для голоса нужен речевой движок в настройках; текст работает как обычно.</string>
+    <string name="assistant_empty_transcript">Пока пусто — спросите что-нибудь.</string>
+    <string name="assistant_role_you">Вы</string>
+    <string name="assistant_role_agora">Agora</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Device assistant mode (upstream issue #36): quick-settings tile + overlay card. -->
+    <string name="assistant_tile_label">مساعد Agora</string>
+    <string name="assistant_card_title">المساعد</string>
+    <string name="assistant_close">إغلاق</string>
+    <string name="assistant_send">إرسال</string>
+    <string name="assistant_text_hint">اسأل شيئًا…</string>
+    <string name="assistant_start_voice">بدء الصوت</string>
+    <string name="assistant_stop_voice">إيقاف الصوت</string>
+    <string name="assistant_mute">كتم</string>
+    <string name="assistant_unmute">إلغاء الكتم</string>
+    <string name="assistant_status_ready">جاهز</string>
+    <string name="assistant_status_connecting">جارٍ الاتصال…</string>
+    <string name="assistant_voice_unavailable">يتطلب الصوت محرك كلام في الإعدادات؛ النص يعمل كالمعتاد.</string>
+    <string name="assistant_empty_transcript">لا شيء بعد — اسأل.</string>
+    <string name="assistant_role_you">أنت</string>
+    <string name="assistant_role_agora">Agora</string>
+</resources>

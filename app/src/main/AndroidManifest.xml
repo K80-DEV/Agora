@@ -109,6 +109,40 @@
             </intent-filter>
         </activity>
 
+        <!-- Device assistant mode (upstream issue #36): a transparent entry over the
+             app that summoned it. Shares MainActivity's runtime and renders the compact
+             AssistantCard instead of the full screen. The ASSIST/VOICE_COMMAND filters
+             also make Agora selectable as the device's digital assistant. -->
+        <activity-alias
+            android:name=".AssistantEntry"
+            android:targetActivity=".MainActivity"
+            android:launchMode="singleTop"
+            android:exported="true"
+            android:theme="@style/Theme.Agora.Translucent">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Quick Settings tile that summons the same assistant card. -->
+        <service
+            android:name=".service.AssistantTileService"
+            android:icon="@drawable/ic_notification"
+            android:label="@string/assistant_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

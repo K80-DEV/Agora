@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Device assistant mode (upstream issue #36): quick-settings tile + overlay card. -->
+    <string name="assistant_tile_label">Asistente de Agora</string>
+    <string name="assistant_card_title">Asistente</string>
+    <string name="assistant_close">Cerrar</string>
+    <string name="assistant_send">Enviar</string>
+    <string name="assistant_text_hint">Pregunta algo…</string>
+    <string name="assistant_start_voice">Iniciar voz</string>
+    <string name="assistant_stop_voice">Detener voz</string>
+    <string name="assistant_mute">Silenciar</string>
+    <string name="assistant_unmute">Activar sonido</string>
+    <string name="assistant_status_ready">Listo</string>
+    <string name="assistant_status_connecting">Conectando…</string>
+    <string name="assistant_voice_unavailable">La voz requiere un motor de voz en ajustes; el texto sigue funcionando.</string>
+    <string name="assistant_empty_transcript">Nada aún — pregunta.</string>
+    <string name="assistant_role_you">Tú</string>
+    <string name="assistant_role_agora">Agora</string>
+</resources>
