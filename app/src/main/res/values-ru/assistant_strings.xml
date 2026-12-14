@@ -16,4 +16,6 @@
     <string name="assistant_empty_transcript">Пока пусто — спросите что-нибудь.</string>
     <string name="assistant_role_you">Вы</string>
     <string name="assistant_role_agora">Agora</string>
+    <string name="assistant_open_in_app">Открыть в Agora</string>
+    <string name="assistant_stop_reply">Остановить ответ</string>
 </resources>

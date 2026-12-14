@@ -16,4 +16,6 @@
     <string name="assistant_empty_transcript">まだ何もありません。どうぞ聞いてください。</string>
     <string name="assistant_role_you">あなた</string>
     <string name="assistant_role_agora">Agora</string>
+    <string name="assistant_open_in_app">Agora で開く</string>
+    <string name="assistant_stop_reply">応答を停止</string>
 </resources>

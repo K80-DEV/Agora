@@ -16,4 +16,6 @@
     <string name="assistant_empty_transcript">Rien pour l\'instant — posez une question.</string>
     <string name="assistant_role_you">Vous</string>
     <string name="assistant_role_agora">Agora</string>
+    <string name="assistant_open_in_app">Ouvrir dans Agora</string>
+    <string name="assistant_stop_reply">Arrêter la réponse</string>
 </resources>

@@ -254,7 +254,7 @@ class ChatViewModel(
         // The runtime is process-scoped while this ViewModel is not; detaching the phone client
         // releases every reference the runtime holds to this ViewModel graph.
         chatRuntime.clients.detach(phoneClient)
-        chatRuntime.requestBuilder.extraSystemPromptProvider = null
+        chatRuntime.requestBuilder.extraSystemPromptProviders.remove(voiceSystemPrompt)
         dataControl.destroy()
         voiceChat.release()
         speechInput.cancelAll()
@@ -643,6 +643,7 @@ class ChatViewModel(
     fun failSwitchingScroll(requestId: Long, reason: String) =
         selectionController.failSwitchingScroll(requestId, reason)
 
+    private val voiceSystemPrompt: (String) -> String? = { voiceChat.extraSystemPromptFor(it) }
     /** Full-duplex Voice Chat session orchestrator (VAD, Smart Turn v3.2, streaming TTS, live vision). */
     val voiceChat: VoiceChatController by lazy {
         VoiceChatController(
@@ -664,9 +665,7 @@ class ChatViewModel(
 
     init {
         chatRuntime.clients.attach(phoneClient)
-        chatRuntime.requestBuilder.extraSystemPromptProvider = { conversationId ->
-            voiceChat.extraSystemPromptFor(conversationId)
-        }
+        chatRuntime.requestBuilder.extraSystemPromptProviders.add(voiceSystemPrompt)
         startInitJobs()
         unreadGenerationAcknowledger.start()
         conversationUi.start()

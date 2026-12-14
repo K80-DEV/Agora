@@ -16,4 +16,6 @@
     <string name="assistant_empty_transcript">Chưa có gì — cứ hỏi nhé.</string>
     <string name="assistant_role_you">Bạn</string>
     <string name="assistant_role_agora">Agora</string>
+    <string name="assistant_open_in_app">Mở trong Agora</string>
+    <string name="assistant_stop_reply">Dừng phản hồi</string>
 </resources>

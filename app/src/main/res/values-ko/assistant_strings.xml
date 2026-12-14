@@ -16,4 +16,6 @@
     <string name="assistant_empty_transcript">아직 아무것도 없습니다. 물어보세요.</string>
     <string name="assistant_role_you">당신</string>
     <string name="assistant_role_agora">Agora</string>
+    <string name="assistant_open_in_app">Agora에서 열기</string>
+    <string name="assistant_stop_reply">응답 중지</string>
 </resources>

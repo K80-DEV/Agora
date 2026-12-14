@@ -16,4 +16,6 @@
     <string name="assistant_empty_transcript">還沒有內容——請隨意提問。</string>
     <string name="assistant_role_you">你</string>
     <string name="assistant_role_agora">Agora</string>
+    <string name="assistant_open_in_app">在 Agora 中開啟</string>
+    <string name="assistant_stop_reply">停止回覆</string>
 </resources>

@@ -48,9 +48,14 @@ class GenerationRequestBuilder(
     private val appContext: Context,
     private val phoneReady: suspend (String) -> Boolean = { false },
 ) {
-    /** Optional runtime-only system prompt addendum (e.g. live Voice Chat guidance & cutNote). */
-    @Volatile
-    internal var extraSystemPromptProvider: ((conversationId: String) -> String?)? = null
+    /**
+     * Runtime-only system prompt addenda (e.g. live Voice Chat guidance & cutNote), one per attached
+     * ChatViewModel. A set rather than a single slot: the device assistant window owns a second
+     * ViewModel, and clearing it must not drop the main window's provider. The first non-blank
+     * addendum wins; each provider returns null unless its own call is bound to [conversationId].
+     */
+    internal val extraSystemPromptProviders =
+        java.util.concurrent.CopyOnWriteArraySet<(conversationId: String) -> String?>()
 
     data class ProviderKey(val providerName: String, val apiKey: String)
 
@@ -708,7 +713,9 @@ class GenerationRequestBuilder(
         phoneMaxScreenshots: Int,
     ): ProviderRequestResolver = ProviderRequestResolver { messages, providerConfig ->
         val resolved = resolvePromptTemplate(promptTemplate, activeModel)
-        val extraPrompt = extraSystemPromptProvider?.invoke(conversationId)?.trim().orEmpty()
+        val extraPrompt = extraSystemPromptProviders.firstNotNullOfOrNull { provider ->
+            provider(conversationId)?.trim()?.takeIf { it.isNotEmpty() }
+        }.orEmpty()
         val effectiveSystemPrompt = when {
             extraPrompt.isEmpty() -> resolved.systemPrompt
             resolved.systemPrompt.isNullOrBlank() -> extraPrompt

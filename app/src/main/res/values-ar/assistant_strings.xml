@@ -16,4 +16,6 @@
     <string name="assistant_empty_transcript">لا شيء بعد — اسأل.</string>
     <string name="assistant_role_you">أنت</string>
     <string name="assistant_role_agora">Agora</string>
+    <string name="assistant_open_in_app">فتح في Agora</string>
+    <string name="assistant_stop_reply">إيقاف الرد</string>
 </resources>

@@ -109,16 +109,23 @@
             </intent-filter>
         </activity>
 
-        <!-- Device assistant mode (upstream issue #36): a transparent entry over the
-             app that summoned it. Shares MainActivity's runtime and renders the compact
-             AssistantCard instead of the full screen. The ASSIST/VOICE_COMMAND filters
-             also make Agora selectable as the device's digital assistant. -->
-        <activity-alias
-            android:name=".AssistantEntry"
-            android:targetActivity=".MainActivity"
-            android:launchMode="singleTop"
+        <!-- Device assistant mode (upstream issue #36). ACTION_ASSIST is what lists Agora under
+             Settings > Default apps > Digital assistant app, and is what the system assist
+             gesture or button and the Quick Settings tile open. A real activity, not an
+             alias of MainActivity: an alias inherits its target's theme, launch mode and task,
+             so it could not be translucent and would route into the user's main Agora task.
+             The empty affinity keeps it in its own task (as PhoneBackgroundActivity does) so the
+             summoning app stays visible under the card and Recents never lists it. -->
+        <activity
+            android:name=".AssistantActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboardHidden|navigation"
+            android:excludeFromRecents="true"
             android:exported="true"
-            android:theme="@style/Theme.Agora.Translucent">
+            android:label="@string/assistant_tile_label"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Agora.Translucent"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
 
@@ -129,7 +136,7 @@
 
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-        </activity-alias>
+        </activity>
 
         <!-- Quick Settings tile that summons the same assistant card. -->
         <service

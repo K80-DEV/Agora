@@ -16,4 +16,6 @@
     <string name="assistant_empty_transcript">Nada ainda — pode perguntar.</string>
     <string name="assistant_role_you">Você</string>
     <string name="assistant_role_agora">Agora</string>
+    <string name="assistant_open_in_app">Abrir no Agora</string>
+    <string name="assistant_stop_reply">Parar resposta</string>
 </resources>
