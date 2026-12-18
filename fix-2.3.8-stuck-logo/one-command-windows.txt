@@ -1,0 +1,257 @@
+$s = @'
+# agora-fix-windows.ps1 - unofficial workaround for Agora 2.3.8 hanging on its splash logo.
+#
+# Needs: Windows PowerShell 5.1 or later, and an Android phone with USB debugging on.
+#
+# Options:
+#   -Open    just open a stuck Agora, change nothing
+#   -Force   run even if Agora is not version 2.3.8
+#
+# What it does: checks for the bug, opens Agora past the stuck logo, asks YOU to
+# set Language to System Default, then fully closes Agora and checks the result.
+# What it never does: uninstall, downgrade, clear data, or read your chats.
+param([switch]$Open, [switch]$Force)
+
+$ErrorActionPreference = 'Continue'
+$Agora      = 'com.newoether.agora'
+$BadVersion = '2.3.8'
+$ToolsUrl   = 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip'
+$Work       = Join-Path $HOME '.agora-fix'
+$Log        = Join-Path $HOME 'agora-fix.log'
+$script:Adb = ''
+$script:Serial = ''
+
+function Say([string]$Text)  { Write-Host $Text }
+function Step([string]$Text) { Write-Host ''; Write-Host "== $Text" }
+function Note([string]$Text) { Add-Content -LiteralPath $Log -Value $Text -Encoding ASCII }
+function Stop-Fix([string]$Text, [string[]]$Help = @()) {
+    Write-Host ''
+    Write-Host "STOPPED: $Text" -ForegroundColor Yellow
+    foreach ($line in $Help) { Write-Host "  $line" }
+    Note 'stopped'
+    exit 1
+}
+function Confirm-Yes([string]$Question) {
+    while ($true) {
+        Write-Host ''
+        $answer = Read-Host "$Question [y/n]"
+        if ($answer -match '^\s*y') { return $true }
+        if ($answer -match '^\s*n') { return $false }
+    }
+}
+
+# ------------------------------------------------------------------------ adb
+function Install-Adb {
+    $zip = Join-Path $Work 'platform-tools.zip'
+    Say 'Downloading adb from Google...'
+    try {
+        [Net.ServicePointManager]::SecurityProtocol =
+            [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $ProgressPreference = 'SilentlyContinue'
+        Invoke-WebRequest -Uri $ToolsUrl -OutFile $zip -UseBasicParsing -ErrorAction Stop
+        Expand-Archive -LiteralPath $zip -DestinationPath $Work -Force -ErrorAction Stop
+        Remove-Item -LiteralPath $zip -ErrorAction SilentlyContinue
+    } catch {
+        Stop-Fix "The adb download failed: $($_.Exception.Message)" @(
+            'Check your connection, then run this script again.')
+    }
+}
+
+function Find-Adb {
+    Step 'Looking for adb'
+    $found = Get-Command adb -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    $local = Join-Path (Join-Path $Work 'platform-tools') 'adb.exe'
+    if ($found) {
+        $script:Adb = $found.Path
+    } else {
+        if (-not (Test-Path -LiteralPath $local)) {
+            if (-not (Confirm-Yes "adb isn't installed. Download it from Google into $Work? Google's SDK license applies.")) {
+                Stop-Fix 'adb is needed.' @('Nothing was changed.')
+            }
+            Install-Adb
+        }
+        $script:Adb = $local
+    }
+    $null = & $script:Adb version 2>&1
+    if ($LASTEXITCODE -ne 0) { Stop-Fix "adb doesn't run: $($script:Adb)" }
+    Say "Using $($script:Adb)"
+}
+
+# The command must not contain double quotes: Windows PowerShell 5.1 mangles them.
+function Invoke-Phone([string]$Command) {
+    & $script:Adb -s $script:Serial shell $Command 2>&1 | ForEach-Object { "$_".TrimEnd("`r") }
+}
+
+function Select-Phone {
+    Step 'Looking for your phone'
+    for ($try = 1; $try -le 5; $try++) {
+        $list = @(& $script:Adb devices 2>&1 | ForEach-Object { "$_".Trim() } |
+            Where-Object { $_ -match '^\S+\s+(device|unauthorized|offline)\b' -and $_ -notmatch '^List of' })
+        $ready = @($list | Where-Object { $_ -match '^\S+\s+device\b' } | ForEach-Object { ($_ -split '\s+')[0] })
+        if ($ready.Count -eq 1) { $script:Serial = $ready[0]; break }
+        if ($ready.Count -gt 1) {
+            Say 'More than one phone is connected:'
+            for ($i = 0; $i -lt $ready.Count; $i++) { Say "  $($i + 1)) $($ready[$i])" }
+            while (-not $script:Serial) {
+                $choice = Read-Host 'Type the number of the phone to use'
+                if ($choice -match '^\d{1,3}$' -and [int]$choice -ge 1 -and [int]$choice -le $ready.Count) {
+                    $script:Serial = $ready[[int]$choice - 1]
+                }
+            }
+            break
+        }
+        if ($try -eq 5) { break }
+        if ("$list" -match 'unauthorized') {
+            Say 'Unlock the phone and tap Allow on the USB debugging message.'
+        } elseif ("$list" -match 'offline') {
+            Say 'The phone is offline. Unplug it and plug it back in.'
+        } else {
+            Say 'No phone found. Turn on USB debugging, unlock the phone, and use a data cable.'
+            Say "If it still isn't found, install the phone maker's USB driver."
+        }
+        $null = Read-Host 'Press Enter to try again'
+    }
+    if (-not $script:Serial) {
+        Stop-Fix "Couldn't connect to a phone." @('Fix the message shown above, then run this script again.')
+    }
+    Say "Connected to $(Invoke-Phone 'getprop ro.product.model')."
+}
+
+# ---------------------------------------------------------------------- Agora
+function Get-AgoraPid {
+    $text = @(Invoke-Phone "pidof $Agora") -join ' '
+    if ($text -match '^\s*(\d+)') { return $Matches[1] }
+    return ''
+}
+
+function Test-AgoraVersion {
+    Step 'Checking Agora'
+    $version = ''
+    foreach ($line in @(Invoke-Phone "dumpsys package $Agora")) {
+        if ($line -match 'versionName=(\S+)') { $version = $Matches[1]; break }
+    }
+    if (-not $version) {
+        Stop-Fix "Agora isn't installed, or its version couldn't be read." @("Expected package: $Agora")
+    }
+    Say "Found Agora $version."
+    Note "agora $version"
+    if ($version -ne $BadVersion -and -not $Force) {
+        Say "This workaround is for $BadVersion only, so nothing was changed."
+        Say "If $version hangs the same way, run again with -Force."
+        exit 0
+    }
+}
+
+# Fully close Agora, start it, and look for the bad restart.
+function Test-FreshStart {
+    $null = Invoke-Phone "am force-stop $Agora"
+    for ($n = 0; $n -lt 10 -and (Get-AgoraPid); $n++) { Start-Sleep -Seconds 1 }
+    if (Get-AgoraPid) {
+        Stop-Fix "Android wouldn't close Agora." @(
+            'Use Settings > Apps > Agora > Force stop, then run this script again.')
+    }
+    $null = Invoke-Phone "am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $Agora/.MainActivity"
+    Start-Sleep -Seconds 10
+    if ((@(Invoke-Phone 'echo alive') -join '') -ne 'alive') {
+        Stop-Fix 'Lost the connection to the phone.' @('Check the cable, then run this script again.')
+    }
+    $id = Get-AgoraPid
+    if (-not $id) {
+        Stop-Fix "Agora closed itself during startup. That's a different problem." @(
+            "This workaround won't help. Don't clear its data; report it to the developer.")
+    }
+    $lines = @(Invoke-Phone "logcat -d --pid=$id")
+    $restarts = @($lines | Where-Object { $_.Contains("Schedule relaunch activity: $Agora.MainActivity") }).Count
+    if ($lines.Count -eq 0) { $result = 'unknown' }
+    elseif ($restarts -eq 0) { $result = 'clean' }
+    else { $result = 'bug' }
+    Note "result $result, restarts $restarts"
+    return $result
+}
+
+# A second launch in the same process skips the bad restart.
+function Open-PastLogo {
+    $null = Invoke-Phone "am start -n $Agora/.MainActivity"
+    Start-Sleep -Seconds 8
+    $null = Invoke-Phone "am start -f 0x10008000 -n $Agora/.MainActivity"
+}
+
+function Confirm-Opened {
+    if (Confirm-Yes 'Did Agora open normally that time, with no stuck logo?') {
+        Note 'user: opened'
+        Step 'Done'
+        Say "Leave Agora's language on System Default until a fixed version is out."
+        Say 'You can turn USB debugging off again now.'
+        exit 0
+    }
+    Note 'user: stuck'
+}
+
+# ----------------------------------------------------------------------- main
+$null = New-Item -ItemType Directory -Path $Work -Force
+Set-Content -LiteralPath $Log -Value 'agora-fix for Windows' -Encoding ASCII
+Say "Agora $BadVersion splash-hang workaround for Windows (unofficial)"
+Find-Adb
+Select-Phone
+
+if ($Open) {
+    Step 'Opening Agora'
+    Open-PastLogo
+    Say 'Done. Swiping Agora away will bring the stuck logo back.'
+    exit 0
+}
+
+Test-AgoraVersion
+Say ''
+Say "This closes and reopens Agora a few times. It won't delete anything."
+Say 'Let any reply, export or running task finish first, and keep the phone unlocked.'
+if (-not (Confirm-Yes 'Continue?')) { Say 'Nothing was changed.'; exit 0 }
+
+Step 'Testing a fresh start'
+Say 'Watch the phone for about 10 seconds. Does the logo get stuck?'
+$result = Test-FreshStart
+if ($result -eq 'clean') {
+    Say "The bug wasn't triggered: Agora didn't restart its screen."
+    Confirm-Opened
+    Stop-Fix 'Agora is stuck, but not because of the language bug.' @(
+        "This workaround won't help. Report it, and include $Log")
+} elseif ($result -eq 'bug') {
+    Say 'Found the bug: Agora restarted its screen behind the logo.'
+} else {
+    Say "Couldn't read Agora's log, so the script can't confirm the bug."
+    Confirm-Opened
+}
+
+for ($attempt = 1; $attempt -le 3; $attempt++) {
+    Step "Change the language (try $attempt of 3)"
+    Say 'Opening Agora past the logo. This takes about 10 seconds.'
+    Open-PastLogo
+    Say 'On the phone:'
+    Say '  1. In Agora, open Settings > Language.'
+    Say '  2. Choose System Default (the first option).'
+    Say '     Already selected? Pick another language, then System Default.'
+    Say "  3. If Agora offers Restart, DON'T tap it."
+    $null = Read-Host "Press Enter here when that's done"
+
+    Step 'Closing Agora fully and testing again'
+    Say 'Watch the phone for about 10 seconds.'
+    $result = Test-FreshStart
+    if ($result -eq 'clean') {
+        Say 'The screen restart is gone.'
+        Confirm-Opened
+        Stop-Fix 'The language bug is cleared, but Agora is still stuck.' @(
+            "Something else is wrong. Report it, and include $Log")
+    } elseif ($result -eq 'bug') {
+        Say "Agora is still restarting its screen, so the change didn't save."
+    } else {
+        Say "Couldn't read Agora's log."
+        Confirm-Opened
+    }
+}
+
+Stop-Fix "It's still not fixed after 3 tries. Your Agora data hasn't been deleted." @(
+    'You can still open Agora by running this script with -Open.',
+    "Report it to the developer and include $Log")
+'@ -replace "`r", ''
+$h = -join ([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($s)) | ForEach-Object { $_.ToString('x2') })
+if ($h -eq '6d7b2e9820938d561b67a93e3789d25d52118befeb46dd34d7e013787d8f8e62') { $f = Join-Path $HOME 'agora-fix-windows.ps1'; [IO.File]::WriteAllText($f, $s); powershell -NoProfile -ExecutionPolicy Bypass -File $f } else { 'FAILED: the command did not copy completely. Copy all of it and paste again.' }

@@ -1,0 +1,247 @@
+cat > ~/agora-fix-linux.sh <<'AGORA_FIX_END'
+# agora-fix-linux.sh - unofficial workaround for Agora 2.3.8 hanging on its splash logo.
+#
+# Needs: a Linux PC with bash, and an Android phone with USB debugging on.
+#
+# Usage:
+#   bash ~/agora-fix-linux.sh           guided fix
+#   bash ~/agora-fix-linux.sh --open    just open a stuck Agora, change nothing
+#   bash ~/agora-fix-linux.sh --force   run even if Agora is not version 2.3.8
+#   bash ~/agora-fix-linux.sh --help
+#
+# What it does: checks for the bug, opens Agora past the stuck logo, asks YOU to
+# set Language to System Default, then fully closes Agora and checks the result.
+# What it never does: uninstall, downgrade, clear data, or read your chats.
+set -u
+
+AGORA=com.newoether.agora
+BAD_VERSION=2.3.8
+TOOLS_URL=https://dl.google.com/android/repository/platform-tools-latest-linux.zip
+WORK="$HOME/.agora-fix"
+LOG="$HOME/agora-fix.log"
+ADB=""
+SERIAL=""
+MODE=fix
+FORCE=0
+
+say()  { printf '%s\n' "$*"; }
+step() { printf '\n== %s\n' "$*"; }
+note() { printf '%s\n' "$*" >> "$LOG"; }
+die()  { printf '\nSTOPPED: %s\n' "$1" >&2; shift
+         for line in "$@"; do printf '  %s\n' "$line" >&2; done
+         note "stopped"; exit 1; }
+trap 'printf "\nCancelled.\n"; exit 130' INT TERM
+
+for arg in "$@"; do
+  case "$arg" in
+    --open)  MODE=open ;;
+    --force) FORCE=1 ;;
+    -h|--help) sed -n '1,14p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) printf 'Unknown option: %s (try --help)\n' "$arg" >&2; exit 2 ;;
+  esac
+done
+
+if [ -t 0 ]; then exec 3<&0
+elif { exec 3</dev/tty; } 2>/dev/null; then :
+else printf 'This script asks questions, so run it in a normal terminal window.\n' >&2; exit 1
+fi
+pause() { printf '\n%s ' "$1"; IFS= read -r _ <&3 || exit 1; }
+ask() {
+  local answer
+  while :; do
+    printf '\n%s [y/n] ' "$1"
+    IFS= read -r answer <&3 || exit 1
+    case "$answer" in [Yy]*) return 0 ;; [Nn]*) return 1 ;; esac
+  done
+}
+
+# ------------------------------------------------------------------------ adb
+unzip_to() { # unzip_to file.zip folder
+  if command -v unzip >/dev/null 2>&1; then unzip -o -q "$1" -d "$2"
+  elif command -v python3 >/dev/null 2>&1; then python3 -m zipfile -e "$1" "$2"
+  else return 1; fi
+}
+
+download_adb() {
+  local zip="$WORK/platform-tools.zip"
+  case "$(uname -m)" in
+    x86_64|amd64) ;;
+    *) die "Google's adb download is for 64-bit Intel/AMD PCs only." \
+         "Install adb with your package manager, then run this script again." ;;
+  esac
+  say "Downloading adb from Google..."
+  if command -v curl >/dev/null 2>&1; then curl -fL --retry 2 --progress-bar -o "$zip" "$TOOLS_URL"
+  elif command -v wget >/dev/null 2>&1; then wget -q -O "$zip" "$TOOLS_URL"
+  else die "Neither curl nor wget is installed." "Install one, or install adb yourself."; fi \
+    || die "The adb download failed." "Check your connection, or install adb yourself."
+  unzip_to "$zip" "$WORK" || die "Couldn't unpack adb." "Install unzip, then run this script again."
+  rm -f "$zip"
+  chmod +x "$WORK/platform-tools/adb" 2>/dev/null
+}
+
+find_adb() {
+  step "Looking for adb"
+  mkdir -p "$WORK" || die "Can't write to your home folder."
+  if command -v adb >/dev/null 2>&1; then ADB=$(command -v adb)
+  else
+    if [ ! -x "$WORK/platform-tools/adb" ]; then
+      ask "adb isn't installed. Download it from Google into $WORK? Google's SDK license applies." \
+        || die "adb is needed." "Install it with your package manager, then run this script again."
+      download_adb
+    fi
+    ADB="$WORK/platform-tools/adb"
+  fi
+  "$ADB" version >/dev/null 2>&1 || die "adb doesn't run: $ADB" "Install adb with your package manager."
+  say "Using $ADB"
+}
+
+phone() { "$ADB" -s "$SERIAL" shell "$1" </dev/null 2>&1 | tr -d '\r'; }
+
+pick_phone() {
+  step "Looking for your phone"
+  local try list ready count choice
+  for try in 1 2 3 4 5; do
+    list=$("$ADB" devices </dev/null 2>/dev/null | tr -d '\r' | grep -vE '^(List of devices|\*|[[:space:]]*$)')
+    ready=$(printf '%s\n' "$list" | awk '$2 == "device" {print $1}')
+    count=$(printf '%s\n' "$ready" | grep -c .)
+    if [ "$count" = 1 ]; then SERIAL=$ready; break; fi
+    if [ "$count" -gt 1 ]; then
+      say "More than one phone is connected:"
+      printf '%s\n' "$ready" | nl -w 3 -s ') '
+      while [ -z "$SERIAL" ]; do
+        printf '\nType the number of the phone to use: '
+        IFS= read -r choice <&3 || exit 1
+        case "$choice" in ''|*[!0-9]*) continue ;; esac
+        SERIAL=$(printf '%s\n' "$ready" | sed -n "${choice}p" 2>/dev/null)
+      done
+      break
+    fi
+    [ "$try" = 5 ] && break
+    case "$list" in
+      *unauthorized*)     say "Unlock the phone and tap Allow on the USB debugging message." ;;
+      *"no permissions"*) say "Linux is blocking access to the phone. Set its USB mode to File transfer."
+                          say "If that doesn't help, install your distribution's Android udev rules." ;;
+      *offline*)          say "The phone is offline. Unplug it and plug it back in." ;;
+      *) say "No phone found. Turn on USB debugging, unlock the phone, and use a data cable." ;;
+    esac
+    pause "Press Enter to try again."
+  done
+  [ -n "$SERIAL" ] || die "Couldn't connect to a phone." "Fix the message shown above, then run this script again."
+  say "Connected to $(phone 'getprop ro.product.model')."
+}
+
+# ---------------------------------------------------------------------- Agora
+agora_pid() { phone "pidof $AGORA" | grep -oE '[0-9]+' | head -n 1; }
+
+check_agora() {
+  step "Checking Agora"
+  local version
+  version=$(phone "dumpsys package $AGORA" | sed -n 's/.*versionName=\([^ ]*\).*/\1/p' | head -n 1)
+  [ -n "$version" ] || die "Agora isn't installed, or its version couldn't be read." "Expected package: $AGORA"
+  say "Found Agora $version."
+  note "agora $version"
+  if [ "$version" != "$BAD_VERSION" ] && [ "$FORCE" = 0 ]; then
+    say "This workaround is for $BAD_VERSION only, so nothing was changed."
+    say "If $version hangs the same way, run again with --force."
+    exit 0
+  fi
+}
+
+fresh_start() { # fully close Agora, start it, and look for the bad restart
+  local n pid log restarts
+  phone "am force-stop $AGORA" >/dev/null
+  n=0; while [ -n "$(agora_pid)" ] && [ "$n" -lt 10 ]; do sleep 1; n=$((n + 1)); done
+  [ -z "$(agora_pid)" ] || die "Android wouldn't close Agora." \
+    "Use Settings > Apps > Agora > Force stop, then run this script again."
+  phone "am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $AGORA/.MainActivity" >/dev/null
+  sleep 10
+  [ "$(phone 'echo alive')" = alive ] || die "Lost the connection to the phone." \
+    "Check the cable, then run this script again."
+  pid=$(agora_pid)
+  [ -n "$pid" ] || die "Agora closed itself during startup. That's a different problem." \
+    "This workaround won't help. Don't clear its data; report it to the developer."
+  log=$(phone "logcat -d --pid=$pid")
+  restarts=$(printf '%s\n' "$log" | grep -cF "Schedule relaunch activity: $AGORA.MainActivity")
+  if [ -z "$log" ]; then RESULT=unknown
+  elif [ "$restarts" = 0 ]; then RESULT=clean
+  else RESULT=bug; fi
+  note "result $RESULT, restarts $restarts"
+}
+
+open_past_logo() { # a second launch in the same process skips the bad restart
+  phone "am start -n $AGORA/.MainActivity" >/dev/null
+  sleep 8
+  phone "am start -f 0x10008000 -n $AGORA/.MainActivity" >/dev/null
+}
+
+confirm_opened() {
+  if ask "Did Agora open normally that time, with no stuck logo?"; then
+    note "user: opened"
+    step "Done"
+    say "Leave Agora's language on System Default until a fixed version is out."
+    say "You can turn USB debugging off again now."
+    exit 0
+  fi
+  note "user: stuck"
+}
+
+# ----------------------------------------------------------------------- main
+: > "$LOG" || { echo "Can't write $LOG" >&2; exit 1; }
+say "Agora $BAD_VERSION splash-hang workaround for Linux (unofficial)"
+find_adb
+pick_phone
+
+if [ "$MODE" = open ]; then
+  step "Opening Agora"
+  open_past_logo
+  say "Done. Swiping Agora away will bring the stuck logo back."
+  exit 0
+fi
+
+check_agora
+say ""
+say "This closes and reopens Agora a few times. It won't delete anything."
+say "Let any reply, export or running task finish first, and keep the phone unlocked."
+ask "Continue?" || { say "Nothing was changed."; exit 0; }
+
+step "Testing a fresh start"
+say "Watch the phone for about 10 seconds. Does the logo get stuck?"
+fresh_start
+case "$RESULT" in
+  clean) say "The bug wasn't triggered: Agora didn't restart its screen."
+         confirm_opened
+         die "Agora is stuck, but not because of the language bug." \
+           "This workaround won't help. Report it, and include $LOG" ;;
+  bug)   say "Found the bug: Agora restarted its screen behind the logo." ;;
+  *)     say "Couldn't read Agora's log, so the script can't confirm the bug."
+         confirm_opened ;;
+esac
+
+for attempt in 1 2 3; do
+  step "Change the language (try $attempt of 3)"
+  say "Opening Agora past the logo. This takes about 10 seconds."
+  open_past_logo
+  say "On the phone:"
+  say "  1. In Agora, open Settings > Language."
+  say "  2. Choose System Default (the first option)."
+  say "     Already selected? Pick another language, then System Default."
+  say "  3. If Agora offers Restart, DON'T tap it."
+  pause "Press Enter here when that's done."
+
+  step "Closing Agora fully and testing again"
+  say "Watch the phone for about 10 seconds."
+  fresh_start
+  case "$RESULT" in
+    clean) say "The screen restart is gone."; confirm_opened
+           die "The language bug is cleared, but Agora is still stuck." \
+             "Something else is wrong. Report it, and include $LOG" ;;
+    bug)   say "Agora is still restarting its screen, so the change didn't save." ;;
+    *)     say "Couldn't read Agora's log."; confirm_opened ;;
+  esac
+done
+
+die "It's still not fixed after 3 tries. Your Agora data hasn't been deleted." \
+  "You can still open Agora with: bash ~/agora-fix-linux.sh --open" \
+  "Report it to the developer and include $LOG"
+AGORA_FIX_END
+echo "c5c9bd899e1d1c40eaae1f0612debb21bb2a55c82e45c51243afa753a66fcf41  $HOME/agora-fix-linux.sh" | sha256sum -c - && bash ~/agora-fix-linux.sh
