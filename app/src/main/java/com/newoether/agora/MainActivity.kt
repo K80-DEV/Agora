@@ -57,6 +57,7 @@ import com.newoether.agora.ui.common.AgoraSnackbar
 import com.newoether.agora.ui.common.LocalSnackbarMessage
 import com.newoether.agora.ui.theme.AgoraTheme
 import com.newoether.agora.util.snackbarTimeoutMillis
+import com.newoether.agora.util.withAppLocale
 import com.newoether.agora.viewmodel.ChatViewModel
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -74,14 +75,16 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_SCREENSHOT_DESTINATION = "com.newoether.agora.extra.SCREENSHOT_DESTINATION"
     }
 
-    private val language = ActivityLanguage()
-
-    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(language.attach(newBase))
+    override fun attachBaseContext(newBase: Context) {
+        val langCode = kotlinx.coroutines.runBlocking {
+            SettingsManager(newBase).appLanguage.first()
+        }
+        com.newoether.agora.util.appLocaleFor(langCode)?.let { java.util.Locale.setDefault(it) }
+        super.attachBaseContext(newBase.withAppLocale(langCode))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val splashScreen = installSplashScreen()
-        var startupReady = false
-        splashScreen.setKeepOnScreenCondition { !startupReady }
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         val restoredProcessText = savedStateRegistry.consumeRestoredStateForKey(ProcessTextInbox.SAVED_STATE_KEY)
         processTextInbox.restore(restoredProcessText)
@@ -98,11 +101,6 @@ class MainActivity : ComponentActivity() {
         val settingsManager = SettingsManager(applicationContext)
         val agoraApplication = application as AgoraApplication
         lifecycleScope.launch {
-            if (language.needsReattach(settingsManager.appLanguage)) {
-                // Reattach under the splash before creating the chat or running startup work.
-                recreate()
-                return@launch
-            }
             val databaseStartupState = agoraApplication.awaitDatabaseStartup()
             val needsErrorDialog = databaseStartupState is DatabaseStartupState.Blocked
             withContext(Dispatchers.IO) {
@@ -262,7 +260,6 @@ class MainActivity : ComponentActivity() {
             }
             }
             }
-            startupReady = true
         }
     }
 
